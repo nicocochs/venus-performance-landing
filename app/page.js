@@ -273,7 +273,6 @@ const doctors = [
   { name: "Dr. Óscar González",  spec: "Implantes y carillas",   loc: "Providencia, Santiago", img: "/img/doctores/oscar-gonzalez.webp" },
   { name: "Dra. Karine Pinheiro", spec: "Carillas",              loc: "Brasil",                img: "/img/doctores/karine-pinheiro.webp" },
   { name: "Dr. Sergio Llanos",   spec: "Cirugía facial",         loc: "Providencia, Santiago", img: "/img/doctores/sergio-llanos.webp" },
-  { name: "Dr. Jorge González",  spec: "Implantes",              loc: "Santiago",              img: "/img/doctores/jorge-valeria-smile.webp" },
   { name: "Dra. Rafaela Amorim", spec: "Ortodoncia invisible",   loc: "Garanhuns, Brasil",     img: "/img/doctores/rafaela-amorim.webp" },
 ];
 
