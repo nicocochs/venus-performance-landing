@@ -779,8 +779,47 @@ function Vsl() {
 }
 
 // ─── FORMULARIO GHL ───────────────────────────────────────────
+const BOOKING_URL = "https://api.leadconnectorhq.com/widget/booking/iTVoesZKSVACl7dKzEfe";
+
+// Datos de Meta para el CAPI de GHL: el formulario los guarda en campos ocultos
+// (fbclid, fbc, fbp) y el workflow manda el fbclid con el Lead y el Schedule.
+function trackingParams() {
+  const url = new URLSearchParams(window.location.search);
+  const cookie = (n) => (document.cookie.match(new RegExp("(?:^|; )" + n + "=([^;]*)")) || [])[1];
+  let fbclid = url.get("fbclid");
+  try {
+    if (fbclid) localStorage.setItem("venus_fbclid", fbclid);
+    else fbclid = localStorage.getItem("venus_fbclid");
+  } catch {}
+  const p = new URLSearchParams();
+  if (fbclid) p.set("fbclid", fbclid);
+  const fbc = cookie("_fbc") || (fbclid ? `fb.1.${Date.now()}.${fbclid}` : null);
+  if (fbc) p.set("fbc", decodeURIComponent(fbc));
+  const fbp = cookie("_fbp");
+  if (fbp) p.set("fbp", decodeURIComponent(fbp));
+  ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"].forEach((k) => {
+    const v = url.get(k);
+    if (v) p.set(k, v);
+  });
+  return p;
+}
+
 function BookingForm() {
   const [iframeHeight, setIframeHeight] = useState(1450);
+  const [src, setSrc] = useState(null);
+  useEffect(() => {
+    // Espera hasta 2,5 s a que el píxel cree la cookie _fbp; la agenda queda más abajo en la página.
+    let tries = 0;
+    const id = setInterval(() => {
+      tries += 1;
+      if (/(?:^|; )_fbp=/.test(document.cookie) || tries >= 10) {
+        clearInterval(id);
+        const q = trackingParams().toString();
+        setSrc(q ? `${BOOKING_URL}?${q}` : BOOKING_URL);
+      }
+    }, 250);
+    return () => clearInterval(id);
+  }, []);
   useEffect(() => {
     function handleMessage(e) {
       if (!e.data) return;
@@ -802,7 +841,7 @@ function BookingForm() {
   return (
     <div style={{ maxWidth: 700, margin: "0 auto", borderRadius: 14, border: `1px solid ${borderGold}`, overflow: "hidden", background: "#fff" }}>
       <iframe
-        src="https://api.leadconnectorhq.com/widget/booking/iTVoesZKSVACl7dKzEfe"
+        src={src || undefined}
         style={{ width: "100%", height: iframeHeight, border: "none", display: "block" }}
         scrolling="no"
         id="iTVoesZKSVACl7dKzEfe_venus"
