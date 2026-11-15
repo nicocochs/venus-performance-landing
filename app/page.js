@@ -1138,8 +1138,8 @@ export default function VenusLanding() {
           fontSize: "clamp(34px, 5.4vw, 64px)", fontWeight: 700, lineHeight: 1.05, letterSpacing: "-0.025em",
           fontFamily: "'Outfit', sans-serif", maxWidth: 900, margin: "0 auto 26px", animation: "fadeSlideUp 0.65s ease 0.15s both",
         }}>
-          Un buen dentista no piensa en marketing.{" "}
-          <span style={{ color: gold }}>En 15 días tiene un sistema que piensa por él.</span>
+          <span style={{ display: "block", textWrap: "balance" }}>Un buen dentista no piensa en marketing.</span>
+          <span style={{ display: "block", color: gold, fontSize: "0.72em", lineHeight: 1.15, marginTop: "0.45em", textWrap: "balance" }}>En 15 días tiene un sistema que piensa por él.</span>
         </h1>
         <p style={{ fontSize: "clamp(16px, 1.6vw, 18.5px)", color: textSecondary, maxWidth: 640, margin: "0 auto 44px", lineHeight: 1.6, animation: "fadeSlideUp 0.65s ease 0.25s both" }}>
           Anuncios grabados por ti, un asistente de IA que responde y agenda por WhatsApp a cualquier hora y seguimiento hasta que asisten. Sin depender del boca a boca ni de promociones. Los primeros pacientes suelen llegar <b>dentro de 30 días</b>. Hoy lo usan <b>15 clínicas en Chile y Brasil</b>.
