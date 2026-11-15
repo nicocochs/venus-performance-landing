@@ -328,7 +328,7 @@ const forYou = [
 ];
 
 const notForYou = [
-  { t: <>No eres una <b>clínica dental</b>.</>, why: "Solo trabajamos con clínicas dentales y nunca aceptamos otro tipo de cliente. Eso nos permite conocer a tu paciente mejor que nadie." },
+  { t: <>No eres una <b>clínica dental</b>.</>, why: "Solo trabajamos con clínicas dentales y nunca aceptamos otro tipo de cliente. Por eso ya sabemos qué le preocupa a tu paciente y qué lo hace agendar." },
   { t: <>Buscas la <b>opción más barata</b>.</>, why: "Un sistema completo de captación no compite en precio con quien vende cuatro publicaciones al mes. Si el precio es lo único que importa, no somos para ti." },
   { t: <>Esperas <b>resultados milagrosos</b> en una semana.</>, why: "Los primeros pacientes suelen llegar dentro de los 30 días, y para eso necesitamos que grabes y que tu equipo responda rápido." },
 ];
@@ -364,7 +364,7 @@ const faqs = [
   },
   {
     q: "Ya trabajé con una agencia y no funcionó. ¿En qué son distintos?",
-    a: "En que estamos especializados en clínicas odontológicas y no somos generalistas. Sabemos qué anuncios funcionan para implantes, cuáles para carillas y cuáles no funcionan para nada, porque lo vemos todos los días en clínicas como la tuya. Una agencia generalista tiene que averiguarlo con tu presupuesto.",
+    a: "En que solo trabajamos con clínicas dentales. Sabemos qué anuncios funcionan para implantes, cuáles para carillas y cuáles no funcionan para nada, porque lo vemos todos los días en clínicas como la tuya. Una agencia generalista tiene que averiguarlo con tu presupuesto.",
   },
   {
     q: "¿Cómo empiezo?",
@@ -1191,7 +1191,7 @@ export default function VenusLanding() {
       {/* ══ CÓMO FUNCIONA ════════════════════════════════════ */}
       <Section style={{ maxWidth: 1000 }}>
         <h2 style={{ ...h2, maxWidth: 680, marginBottom: 18 }}>
-          Para lograr esto no solo "hacemos anuncios". <span style={{ color: gold }}>Instalamos un sistema.</span>
+          Los anuncios son la primera pieza. <span style={{ color: gold }}>Detrás hay un sistema.</span>
         </h2>
         <p style={{ fontSize: 16.5, color: textSecondary, lineHeight: 1.65, maxWidth: 600, marginBottom: 30 }}>
           Cada pieza resuelve un hoyo por donde hoy se te escapan pacientes: desde que ven tu anuncio hasta que pagan el tratamiento.
