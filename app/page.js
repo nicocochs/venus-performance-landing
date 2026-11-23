@@ -804,7 +804,6 @@ function trackingParams() {
 }
 
 function BookingForm() {
-  const [iframeHeight, setIframeHeight] = useState(1450);
   const [src, setSrc] = useState(null);
   useEffect(() => {
     // Espera hasta 2,5 s a que el píxel cree la cookie _fbp; la agenda queda más abajo en la página.
@@ -822,29 +821,21 @@ function BookingForm() {
     return () => clearInterval(id);
   }, []);
   useEffect(() => {
-    function handleMessage(e) {
-      if (!e.data) return;
-      let h = null;
-      try {
-        if (typeof e.data === "string" && e.data.startsWith("[iFrameSizer]")) {
-          const parts = e.data.split(":");
-          h = parts[1] ? parseFloat(parts[1]) : null;
-        } else {
-          const d = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
-          h = d.height || d.iframeHeight || null;
-        }
-      } catch {}
-      if (h && typeof h === "number" && h > 200) setIframeHeight(Math.ceil(h) + 40);
-    }
-    window.addEventListener("message", handleMessage);
-    return () => window.removeEventListener("message", handleMessage);
-  }, []);
+    if (!src) return;
+    // Script oficial de GHL: ajusta la altura del iframe en cada paso. Sin él,
+    // en celular el botón "Continuar" quedaba cortado bajo el alto fijo.
+    const script = document.createElement("script");
+    script.src = "https://link.msgsndr.com/js/form_embed.js";
+    script.async = true;
+    document.body.appendChild(script);
+    return () => script.remove();
+  }, [src]);
   return (
     <div style={{ maxWidth: 700, margin: "0 auto", borderRadius: 14, border: `1px solid ${borderGold}`, overflow: "hidden", background: "#fff" }}>
       <iframe
         src={src || undefined}
-        style={{ width: "100%", height: iframeHeight, border: "none", display: "block" }}
-        scrolling="no"
+        style={{ width: "100%", height: 1900, border: "none", display: "block" }}
+        scrolling="auto"
         id="iTVoesZKSVACl7dKzEfe_venus"
         title="Agendamiento Venus Performance"
       />
