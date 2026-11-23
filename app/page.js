@@ -813,8 +813,10 @@ function BookingForm() {
       tries += 1;
       if (/(?:^|; )_fbp=/.test(document.cookie) || tries >= 10) {
         clearInterval(id);
-        const q = trackingParams().toString();
-        setSrc(q ? `${BOOKING_URL}?${q}` : BOOKING_URL);
+        // Sin lang, el widget de GHL muestra sus textos fijos en inglés.
+        const q = trackingParams();
+        q.set("lang", "es");
+        setSrc(`${BOOKING_URL}?${q.toString()}`);
       }
     }, 250);
     return () => clearInterval(id);
