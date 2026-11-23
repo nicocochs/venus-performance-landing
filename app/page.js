@@ -803,7 +803,13 @@ function trackingParams() {
   return p;
 }
 
+const BOOKING_FRAME_ID = "iTVoesZKSVACl7dKzEfe_venus";
+
+// Alto de respaldo si el script de GHL no carga: cubre el formulario con errores en cada ancho.
+const fallbackFormHeight = (w) => (w < 300 ? 3400 : w < 340 ? 2900 : w < 400 ? 2550 : w < 480 ? 2350 : w < 640 ? 2100 : 1900);
+
 function BookingForm() {
+  const frameRef = useRef(null);
   const [src, setSrc] = useState(null);
   useEffect(() => {
     // Espera hasta 2,5 s a que el píxel cree la cookie _fbp; la agenda queda más abajo en la página.
@@ -822,21 +828,55 @@ function BookingForm() {
   }, []);
   useEffect(() => {
     if (!src) return;
+    const frame = frameRef.current;
+    let resized = false;
+    let interacted = false;
+    const applyFallback = () => { if (!resized) frame.style.height = `${fallbackFormHeight(frame.clientWidth)}px`; };
+    applyFallback();
+
+    const onMessage = (e) => {
+      if (typeof e.data === "string" && e.data.startsWith(`[iFrameSizer]${BOOKING_FRAME_ID}:`)) resized = true;
+    };
+    const onBlur = () => { if (document.activeElement === frame) interacted = true; };
+    window.addEventListener("message", onMessage);
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("resize", applyFallback);
+
+    // Al pasar al calendario el iframe se achica: sin esto la persona queda
+    // mirando lo que viene debajo del formulario y no ve las horas.
+    let lastHeight = frame.getBoundingClientRect().height;
+    const observer = new ResizeObserver(() => {
+      const r = frame.getBoundingClientRect();
+      const shrank = lastHeight > 0 && (lastHeight - r.height) / lastHeight > 0.15;
+      lastHeight = r.height;
+      if (shrank && interacted && r.top < 0 && r.bottom < window.innerHeight * 0.55) {
+        window.scrollTo({ top: window.scrollY + r.top - 84, behavior: "smooth" });
+      }
+    });
+    observer.observe(frame);
+
     // Script oficial de GHL: ajusta la altura del iframe en cada paso. Sin él,
     // en celular el botón "Continuar" quedaba cortado bajo el alto fijo.
     const script = document.createElement("script");
     script.src = "https://link.msgsndr.com/js/form_embed.js";
     script.async = true;
     document.body.appendChild(script);
-    return () => script.remove();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("message", onMessage);
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("resize", applyFallback);
+      script.remove();
+    };
   }, [src]);
   return (
     <div style={{ maxWidth: 700, margin: "0 auto", borderRadius: 14, border: `1px solid ${borderGold}`, overflow: "hidden", background: "#fff" }}>
       <iframe
+        ref={frameRef}
         src={src || undefined}
-        style={{ width: "100%", height: 1900, border: "none", display: "block" }}
+        style={{ width: 1, minWidth: "100%", height: 1900, border: "none", display: "block" }}
         scrolling="auto"
-        id="iTVoesZKSVACl7dKzEfe_venus"
+        id={BOOKING_FRAME_ID}
         title="Agendamiento Venus Performance"
       />
     </div>
@@ -1124,6 +1164,7 @@ export default function VenusLanding() {
         .marquee:hover { animation-play-state: paused; }
         .chapter:hover { border-color: ${borderGold} !important; color: ${textPrimary} !important; }
         @media (max-width: 720px) {
+          .form-section { padding-left: 10px !important; padding-right: 10px !important; }
           .step-row { grid-template-columns: 1fr !important; gap: 22px !important; }
           .grid-ads { grid-template-columns: repeat(2, 1fr) !important; }
           .grid-ads > :nth-child(n+7) { display: none; }
@@ -1175,7 +1216,7 @@ export default function VenusLanding() {
       </section>
 
       {/* ══ FORMULARIO ═══════════════════════════════════════ */}
-      <section id="agendamiento" style={{ padding: "30px 20px 90px", maxWidth: 1000, margin: "0 auto", textAlign: "center" }}>
+      <section id="agendamiento" className="form-section" style={{ padding: "30px 20px 90px", maxWidth: 1000, margin: "0 auto", textAlign: "center" }}>
         <p style={{ font: "600 15px 'DM Sans', sans-serif", color: gold, marginBottom: 10 }}>
           Ve si calificas <span style={{ display: "inline-block", animation: "bob 1.6s ease infinite" }}>↓</span>
         </p>
