@@ -892,14 +892,46 @@ function ActTitle({ children }) {
   );
 }
 
+// Decodificar 6 videos a la vez trababa el scroll en celular: solo 2 se mueven
+// y se van turnando entre los que están en pantalla.
+const adPlayer = (() => {
+  const MAX_PLAYING = 2;
+  const ROTATE_MS = 5000;
+  const visible = new Set();
+  let turn = 0;
+  let debounce = null;
+  let rotation = null;
+  const inPageOrder = () => [...visible].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+  const apply = () => {
+    const list = inPageOrder();
+    const active = new Set();
+    for (let i = 0; i < Math.min(MAX_PLAYING, list.length); i++) active.add(list[(turn + i) % list.length]);
+    list.forEach((v) => (active.has(v) ? v.play().catch(() => {}) : v.pause()));
+  };
+  const schedule = () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(apply, 150);
+    if (visible.size > MAX_PLAYING && !rotation) {
+      rotation = setInterval(() => { turn += MAX_PLAYING; apply(); }, ROTATE_MS);
+    } else if (visible.size <= MAX_PLAYING && rotation) {
+      clearInterval(rotation);
+      rotation = null;
+    }
+  };
+  return {
+    show(v) { visible.add(v); schedule(); },
+    hide(v) { visible.delete(v); v.pause(); schedule(); },
+  };
+})();
+
 function AdLoop({ a }) {
   const ref = useRef(null);
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
-    const io = new IntersectionObserver(([e]) => { e.isIntersecting ? v.play().catch(() => {}) : v.pause(); }, { threshold: 0.2 });
+    const io = new IntersectionObserver(([e]) => { e.isIntersecting ? adPlayer.show(v) : adPlayer.hide(v); }, { threshold: 0.5 });
     io.observe(v);
-    return () => io.disconnect();
+    return () => { io.disconnect(); adPlayer.hide(v); };
   }, []);
   return (
     <div style={{ borderRadius: 14, overflow: "hidden", border: `1px solid ${border}`, background: bgCard, aspectRatio: "9 / 16" }}>
