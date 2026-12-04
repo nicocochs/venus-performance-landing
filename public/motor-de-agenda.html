@@ -1,0 +1,2064 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1440" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Venus Performance · Motor de Agenda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:              #1B0F22;
+    --bg-dark:         #150A1A;
+    --bg-card:         #241531;
+    --bg-soft:         #2A1A35;
+    --gold:            #E1B538;
+    --gold-light:      #F1D080;
+    --white:           #F5F0F2;
+    --lavender:        #D8C8D8;
+    --muted:           #9B83A2;
+    --border-gold:        rgba(225,181,56,0.32);
+    --border-gold-strong: rgba(225,181,56,0.6);
+    --border-muted:    rgba(155,131,162,0.22);
+    --shadow-gold:     0 0 0 1px rgba(225,181,56,0.18), 0 30px 80px -30px rgba(225,181,56,0.25);
+    --halo-gold:       0 0 0 1px rgba(225,181,56,0.45), 0 0 60px rgba(225,181,56,0.35), 0 0 120px rgba(225,181,56,0.18);
+
+    --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+    --section-padding-y: 180px;
+    --container-max: 1320px;
+    --gutter: 96px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body{
+    margin:0;
+    background: var(--bg);
+    color: var(--lavender);
+    font-family: var(--font-sans);
+    font-weight: 400;
+    font-size: 18px;
+    line-height: 1.55;
+    letter-spacing: -0.005em;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  /* selection */
+  ::selection { background: var(--gold); color: var(--bg-dark); }
+
+  /* shared utilities */
+  .container{
+    width: 100%;
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+    position: relative;
+  }
+
+  .eyebrow{
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 36px;
+  }
+  .eyebrow::before{
+    content:"";
+    width: 36px; height: 1px;
+    background: var(--gold);
+    display: inline-block;
+  }
+
+  .eyebrow.chip{
+    border: 1px solid var(--gold);
+    border-radius: 999px;
+    padding: 10px 22px;
+    color: var(--gold);
+    background: transparent;
+  }
+  .eyebrow.chip::before { display:none; }
+
+  h1, h2, h3, h4 {
+    color: var(--white);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+    margin: 0 0 28px;
+  }
+
+  h1 { font-size: clamp(56px, 6vw, 96px); font-weight: 800; }
+  h2 { font-size: clamp(44px, 4.4vw, 76px); font-weight: 700; }
+  h3 { font-size: clamp(28px, 2.4vw, 38px); font-weight: 600; }
+  h4 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+
+  p { margin: 0 0 18px; max-width: 62ch; }
+  p.lead { font-size: clamp(20px, 1.4vw, 24px); color: var(--lavender); line-height: 1.5; max-width: 64ch; }
+
+  .gold { color: var(--gold); }
+  .gold-italic { color: var(--gold); font-style: italic; font-weight: 500; }
+  em.gold-italic { font-style: italic; }
+  strong.gold { color: var(--gold); font-weight: 600; }
+
+  a { color: inherit; text-decoration: none; }
+
+  /* Section base */
+  section{
+    padding: var(--section-padding-y) 0;
+    position: relative;
+  }
+  section.statement{
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+  }
+
+  /* fade-up */
+  .fade-up{ opacity:0; transform: translateY(36px); transition: opacity 1.1s cubic-bezier(.2,.7,.2,1), transform 1.1s cubic-bezier(.2,.7,.2,1); }
+  .fade-up.is-in{ opacity:1; transform: translateY(0); }
+  .stagger > *{ opacity:0; transform: translateY(28px); transition: opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1); }
+  .stagger.is-in > *{ opacity:1; transform: translateY(0); }
+  .stagger.is-in > *:nth-child(1){ transition-delay: .05s; }
+  .stagger.is-in > *:nth-child(2){ transition-delay: .15s; }
+  .stagger.is-in > *:nth-child(3){ transition-delay: .25s; }
+  .stagger.is-in > *:nth-child(4){ transition-delay: .35s; }
+  .stagger.is-in > *:nth-child(5){ transition-delay: .45s; }
+  .stagger.is-in > *:nth-child(6){ transition-delay: .55s; }
+  .stagger.is-in > *:nth-child(7){ transition-delay: .65s; }
+
+  /* === NAV === */
+  .nav{
+    position: fixed; top:0; left:0; right:0; z-index: 100;
+    transition: background-color .35s ease, backdrop-filter .35s ease, padding .35s ease, border-color .35s ease;
+    padding: 28px 0;
+    border-bottom: 1px solid transparent;
+  }
+  .nav.scrolled{
+    background: rgba(27,15,34,0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    padding: 18px 0;
+    border-bottom: 1px solid rgba(225,181,56,0.12);
+  }
+  .nav-inner{
+    display:flex; align-items:center; justify-content: space-between; gap: 40px;
+  }
+  .wordmark{
+    font-weight: 800;
+    letter-spacing: 0.22em;
+    font-size: 14px;
+  }
+  .wordmark .v{ color: var(--white); }
+  .wordmark .p{ color: var(--gold); }
+
+  .nav-links{ display:flex; gap: 34px; }
+  .nav-links a{
+    font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--lavender); font-weight: 500;
+    position: relative; padding: 6px 2px;
+    transition: color .25s ease;
+  }
+  .nav-links a:hover{ color: var(--gold); }
+  .nav-links a::after{
+    content:""; position:absolute; left:0; right:0; bottom:-2px; height:1px; background: var(--gold);
+    transform: scaleX(0); transform-origin: center; transition: transform .35s ease;
+  }
+  .nav-links a:hover::after{ transform: scaleX(1); }
+
+  /* CTA buttons */
+  .btn{
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 16px 28px;
+    border-radius: 999px;
+    font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 600;
+    border: 1px solid var(--gold);
+    color: var(--gold); background: transparent;
+    transition: background-color .3s ease, color .3s ease, transform .3s ease, box-shadow .3s ease;
+    cursor: pointer;
+  }
+  .btn:hover{
+    background: var(--gold); color: var(--bg-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 14px 40px -16px rgba(225,181,56,0.55);
+  }
+  .btn .arr{ transition: transform .3s ease; }
+  .btn:hover .arr{ transform: translateX(4px); }
+
+  .btn.lg{
+    padding: 22px 40px;
+    font-size: 14px;
+    letter-spacing: 0.22em;
+  }
+
+  /* Watermark */
+  .wm-v{
+    position: absolute;
+    font-family: var(--font-sans);
+    font-weight: 900;
+    color: var(--bg-soft);
+    line-height: 0.78;
+    letter-spacing: -0.06em;
+    pointer-events: none;
+    user-select: none;
+    z-index: 0;
+  }
+
+  /* === HERO === */
+  .hero{
+    padding: 160px 0 200px;
+    min-height: 100vh;
+    display: flex; align-items: center;
+    position: relative; overflow: hidden;
+  }
+  .hero .wm-v{
+    right: -2vw; top: 50%; transform: translateY(-50%);
+    font-size: clamp(360px, 44vw, 700px);
+  }
+  .hero-inner{ position: relative; z-index: 1; max-width: 1100px; }
+  .hero h1{ margin-top: 8px; }
+  .hero .lead{ margin-top: 36px; font-size: clamp(22px, 1.55vw, 28px); color: var(--lavender); max-width: 760px; }
+  .hero .actions{ margin-top: 56px; display:flex; gap: 18px; align-items:center; }
+  .hero-meta{
+    margin-top: 96px; display:flex; align-items:center; gap: 22px;
+    color: var(--muted); font-size: 13px; letter-spacing: 0.22em; text-transform: uppercase;
+  }
+  .hero-meta .line{ width: 64px; height:1px; background: var(--gold); display:inline-block; }
+
+  /* === Section: Problema === */
+  .grid-60-40{
+    display: grid; grid-template-columns: 1.2fr 1fr; gap: 96px; align-items: start;
+  }
+  .ghost-card{
+    background: var(--bg-card);
+    border: 1px solid var(--border-gold);
+    border-radius: 14px;
+    padding: 32px 34px;
+    transition: transform .35s ease, border-color .35s ease, background-color .35s ease, box-shadow .35s ease;
+  }
+  .ghost-card:hover{
+    transform: translateY(-4px);
+    border-color: var(--border-gold-strong);
+    background: #2B1A38;
+    box-shadow: 0 24px 60px -30px rgba(225,181,56,0.25);
+  }
+  .pain-stack{ display: flex; flex-direction: column; gap: 18px; }
+  .pain-card{ display:flex; gap: 22px; align-items:flex-start; }
+  .pain-num{
+    color: var(--gold); font-weight: 700; font-size: 14px; letter-spacing: 0.18em;
+    min-width: 28px;
+  }
+  .pain-text{ color: var(--lavender); font-size: 18px; line-height: 1.55; max-width: 38ch; }
+
+  /* === Promesa === */
+  .promesa{
+    text-align: left;
+    padding: 240px 0;
+  }
+  .promesa h2{
+    font-size: clamp(72px, 8vw, 144px);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1;
+    margin-bottom: 56px;
+  }
+  .promesa .statement-text{
+    font-size: clamp(28px, 2.6vw, 40px);
+    color: var(--white);
+    font-weight: 500;
+    max-width: 22ch;
+    line-height: 1.25;
+    margin: 0 0 80px;
+  }
+  .flourish{
+    font-style: italic;
+    color: var(--gold);
+    font-size: clamp(96px, 11vw, 200px);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: .9;
+  }
+
+  /* === Funnel === */
+  .funnel-grid{
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 24px;
+    margin-top: 64px;
+  }
+  .funnel-step{
+    background: var(--bg-card);
+    border: 1px solid var(--border-gold);
+    border-radius: 14px;
+    padding: 36px 28px 38px;
+    position: relative;
+    min-height: 320px;
+    display: flex; flex-direction: column; gap: 18px;
+    transition: transform .35s ease, border-color .35s ease, box-shadow .35s ease;
+  }
+  .funnel-step:hover{
+    transform: translateY(-6px);
+    border-color: var(--border-gold-strong);
+    box-shadow: 0 30px 60px -30px rgba(225,181,56,0.28);
+  }
+  .funnel-num{
+    color: var(--gold);
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 0.18em;
+  }
+  .icon-circle{
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    border: 1.5px solid var(--gold);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--gold);
+  }
+  .icon-circle svg{ width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+  .funnel-step h4{ color: var(--white); margin: 4px 0 0; font-size: 19px; line-height: 1.25; }
+  .funnel-step p.s{ color: var(--muted); font-size: 14.5px; line-height: 1.5; margin: 0; max-width: none; }
+
+  .funnel-caption{
+    margin-top: 56px;
+    text-align: center;
+    color: var(--white);
+    font-style: italic;
+    font-size: clamp(20px, 1.5vw, 26px);
+    font-weight: 400;
+  }
+
+  /* === Funnel Timeline (horizontal, 2 filas: 4+3) === */
+  .funnel-timeline{
+    margin-top: 80px;
+    display: flex; flex-direction: column;
+    gap: 80px;
+  }
+  .funnel-tl-row{
+    position: relative;
+    padding-top: 30px;
+  }
+  .funnel-tl-row-2{
+    max-width: 82%;
+    margin: 0 auto;
+  }
+  .funnel-tl-line{
+    position: absolute; top: 88px; left: 3%; right: 3%; height: 1.5px;
+    background: var(--gold);
+    opacity: .8;
+  }
+  .funnel-tl-line-short{
+    left: 4%; right: 4%;
+  }
+  .funnel-tl-grid{
+    display: grid;
+    gap: 24px;
+    position: relative;
+    padding: 0 16px;
+  }
+  .funnel-tl-grid-4{ grid-template-columns: repeat(4, 1fr); }
+  .funnel-tl-grid-3{ grid-template-columns: repeat(3, 1fr); }
+  .funnel-tl-node{
+    text-align: center;
+    position: relative;
+    padding-top: 88px;
+  }
+  .funnel-tl-dot{
+    position: absolute; top: 46px; left: 50%; transform: translateX(-50%);
+    width: 22px; height: 22px;
+    background: var(--gold);
+    border-radius: 50%;
+    box-shadow: 0 0 0 6px rgba(225,181,56,0.18), 0 0 30px rgba(225,181,56,0.5);
+  }
+  .funnel-tl-step{
+    color: var(--gold); font-weight: 700;
+    font-size: 13px; letter-spacing: 0.28em; text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+  .funnel-tl-icon{
+    width: 54px; height: 54px;
+    border-radius: 50%;
+    border: 1.5px solid var(--gold);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--gold);
+    margin: 0 auto 20px;
+  }
+  .funnel-tl-icon svg{ width: 22px; height: 22px; }
+  .funnel-tl-title{
+    color: var(--white); font-weight: 600; font-size: 17px;
+    line-height: 1.3; margin-bottom: 10px;
+    min-height: 48px;
+    padding: 0 8px;
+  }
+  .funnel-tl-desc{
+    color: var(--lavender); font-size: 14px; line-height: 1.5;
+    max-width: 28ch; margin: 0 auto;
+  }
+
+  /* === Bot Coordinador === */
+  .check-list{ display: flex; flex-direction: column; gap: 22px; }
+  .check-item{
+    display: flex; gap: 18px; align-items: flex-start;
+    padding: 14px 0 14px 22px;
+    border-left: 2px solid var(--gold);
+  }
+  .check-item .ck{
+    color: var(--gold);
+    font-weight: 700;
+    font-size: 18px;
+    line-height: 1.4;
+    flex-shrink: 0;
+  }
+  .check-item .tx{
+    color: var(--lavender);
+    font-size: 18px;
+    line-height: 1.5;
+  }
+
+  /* === Robots duo === */
+  .robots-duo{
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 24px;
+    align-items: center;
+  }
+  .robot-card{
+    background: var(--bg-card);
+    border: 1px solid var(--border-gold);
+    border-radius: 16px;
+    padding: 36px 28px 32px;
+    display: flex; flex-direction: column; align-items: center;
+    text-align: center;
+    transition: transform .35s ease, border-color .35s ease, box-shadow .35s ease;
+  }
+  .robot-card:hover{
+    transform: translateY(-4px);
+    border-color: var(--border-gold-strong);
+    box-shadow: 0 24px 60px -30px rgba(225,181,56,0.25);
+  }
+  .robot-svg{
+    color: var(--gold);
+    width: 120px; height: 140px;
+    margin-bottom: 24px;
+    filter: drop-shadow(0 0 20px rgba(225,181,56,0.22));
+  }
+  .robot-svg svg{ width: 100%; height: 100%; }
+  .robot-sign{
+    background: var(--bg-dark);
+    border: 1.5px solid var(--gold);
+    border-radius: 10px;
+    padding: 18px 22px;
+    width: 100%;
+    display: flex; flex-direction: column; gap: 6px;
+    position: relative;
+  }
+  .robot-sign::before{
+    content: "";
+    position: absolute;
+    top: -10px; left: 50%; transform: translateX(-50%);
+    width: 2px; height: 10px;
+    background: var(--gold);
+  }
+  .robot-sign-label{
+    color: var(--muted);
+    font-size: 10px; letter-spacing: 0.28em; text-transform: uppercase; font-weight: 600;
+  }
+  .robot-sign-title{
+    color: var(--gold);
+    font-size: 17px; font-weight: 700; letter-spacing: -0.01em;
+  }
+  .robot-sign-desc{
+    color: var(--lavender);
+    font-size: 13px; line-height: 1.45;
+    margin-top: 2px;
+  }
+  .robots-plus{
+    color: var(--gold);
+    font-size: 40px;
+    font-weight: 300;
+    line-height: 1;
+  }
+
+  .callout{
+    margin-top: 56px;
+    background: var(--bg-dark);
+    border: 1px solid var(--border-gold-strong);
+    border-radius: 14px;
+    padding: 36px 44px;
+    color: var(--white);
+    font-size: clamp(20px, 1.4vw, 24px);
+    line-height: 1.45;
+  }
+  .callout strong{ color: var(--gold); font-weight: 600; }
+
+  /* === Agenda Dentalink === */
+  .grid-50-50{
+    display: grid; grid-template-columns: 1fr 1fr; gap: 96px; align-items: center;
+  }
+
+  .calendar-bridge{
+    background: var(--bg-card);
+    border: 1px solid var(--border-gold);
+    border-radius: 18px;
+    padding: 60px 40px;
+    display: flex; align-items: center; justify-content: space-between; gap: 30px;
+  }
+  .cal{
+    width: 180px;
+    text-align: center;
+  }
+  .cal-icon{
+    width: 120px; height: 130px;
+    border-radius: 14px;
+    margin: 0 auto 18px;
+    position: relative;
+    border: 1.5px solid currentColor;
+    display: flex; flex-direction: column;
+  }
+  .cal-icon::before{
+    content:""; height: 24px; background: currentColor; border-radius: 12px 12px 0 0; opacity: .85;
+  }
+  .cal-icon::after{
+    content:""; position: absolute; top: 8px; left: 18px; right: 18px;
+    height: 6px; border-radius: 3px;
+    box-shadow: 80px 0 0 currentColor;
+    background: currentColor; opacity: .9;
+  }
+  .cal-grid{
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    padding: 12px;
+  }
+  .cal-grid span{ background: currentColor; border-radius: 2px; opacity: .55; aspect-ratio: 1; }
+  .cal.gold{ color: var(--gold); }
+  .cal.lav{ color: var(--lavender); }
+  .cal-label{
+    color: inherit; font-weight: 700; letter-spacing: 0.22em; font-size: 12px;
+  }
+  .bridge-arrows{
+    color: var(--gold);
+    display: flex; flex-direction: column; gap: 18px; align-items: center;
+  }
+  .bridge-arrows svg{ width: 100px; height: 22px; }
+
+  .agenda-cta{
+    margin-top: 56px;
+    background: var(--bg-dark);
+    border: 1.5px solid var(--gold);
+    border-radius: 16px;
+    padding: 40px 44px;
+  }
+  .agenda-cta .q{
+    color: var(--gold);
+    font-weight: 600;
+    font-size: clamp(22px, 1.7vw, 28px);
+    margin: 0 0 14px;
+  }
+  .agenda-cta .a{
+    color: var(--white);
+    font-size: clamp(20px, 1.4vw, 24px);
+    margin: 0;
+    line-height: 1.4;
+  }
+
+  .caption-muted{
+    margin-top: 32px;
+    color: var(--muted);
+    font-size: 16px;
+    text-align: left;
+  }
+
+  /* === Tu vs Venus === */
+  .tu-venus-grid{
+    display: grid;
+    grid-template-columns: 0.9fr 1.6fr;
+    gap: 28px;
+    margin-top: 56px;
+  }
+  .col-block{
+    border-radius: 16px;
+    padding: 44px 40px;
+  }
+  .col-block.tu{
+    background: var(--bg-card);
+    border: 1px solid var(--border-muted);
+  }
+  .col-block.venus{
+    background: var(--bg-dark);
+    border: 1px solid var(--border-gold-strong);
+    box-shadow: 0 30px 80px -40px rgba(225,181,56,0.2);
+  }
+  .col-block .tag{
+    font-size: 12px; letter-spacing: 0.32em; text-transform: uppercase; font-weight: 700;
+    margin-bottom: 22px;
+  }
+  .col-block.tu .tag{ color: var(--muted); }
+  .col-block.venus .tag{ color: var(--gold); }
+  .col-block ul{ list-style: none; padding: 0; margin: 0; }
+  .col-block li{
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(155,131,162,0.12);
+    color: var(--lavender);
+    font-size: 17px;
+    line-height: 1.45;
+  }
+  .col-block li:last-child{ border-bottom: 0; }
+  .col-block.venus li{ color: var(--white); }
+  .col-block li::before{
+    content:"";
+    width: 6px; height: 6px; border-radius:50%;
+    background: var(--muted);
+    margin-top: 9px;
+    flex-shrink: 0;
+  }
+  .col-block.venus li::before{ background: var(--gold); }
+
+  .closing-line{
+    text-align: center;
+    margin-top: 72px;
+    color: var(--gold);
+    font-style: italic;
+    font-size: clamp(24px, 2vw, 34px);
+    font-weight: 500;
+  }
+
+  /* === Especialización === */
+  .h2-double{ display: flex; flex-direction: column; gap: 8px; margin-bottom: 64px; }
+  .h2-double .l1{ color: var(--white); font-size: clamp(40px, 3.6vw, 64px); font-weight: 700; }
+  .h2-double .l2{ color: var(--gold); font-style: italic; font-size: clamp(56px, 5.6vw, 96px); font-weight: 700; line-height: 1; }
+
+  .spec-grid{
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px;
+  }
+  .spec-card{
+    background: var(--bg-card);
+    border: 1px solid var(--border-gold);
+    border-radius: 14px;
+    padding: 38px 34px;
+    transition: transform .35s ease, border-color .35s ease;
+  }
+  .spec-card:hover{ transform: translateY(-4px); border-color: var(--border-gold-strong); }
+  .spec-ring{
+    width: 54px; height: 54px;
+    border: 1.5px solid var(--gold);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--gold);
+    margin-bottom: 24px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .spec-card p{ color: var(--lavender); font-size: 17px; line-height: 1.5; margin: 0; }
+
+  /* === Inversión: dos puertas === */
+  .pay-doors{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 32px;
+    margin-top: 64px;
+    align-items: stretch;
+  }
+  .door{
+    border-radius: 16px;
+    padding: 56px 44px 44px;
+    display: flex; flex-direction: column;
+    position: relative;
+  }
+  .door-tag{
+    position: absolute; top: -15px; left: 40px;
+    padding: 7px 18px;
+    border-radius: 999px;
+    font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; font-weight: 700;
+  }
+  .door-primary{
+    background: var(--bg-dark);
+    border: 1.5px solid var(--gold);
+    box-shadow: 0 40px 80px -40px rgba(225,181,56,0.3);
+  }
+  .door-primary .door-tag{ background: var(--gold); color: var(--bg-dark); }
+  .door-secondary{
+    background: var(--bg-card);
+    border: 1px solid var(--border-gold);
+  }
+  .door-secondary .door-tag{ background: var(--bg-card); border: 1px solid var(--border-gold); color: var(--gold); }
+  .door .label{
+    color: var(--gold); font-size: 13px; letter-spacing: 0.32em; text-transform: uppercase; font-weight: 700;
+    margin-bottom: 26px;
+  }
+  .door .price{
+    color: var(--gold);
+    font-size: clamp(56px, 5vw, 84px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.035em;
+  }
+  .door-secondary .price{ color: var(--white); }
+  .door .period{
+    color: var(--muted); margin-top: 12px;
+    font-size: 14px; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 600;
+  }
+  .door .equiv{ margin-top: 30px; font-size: 18px; line-height: 1.5; }
+  .door-primary .equiv{ color: var(--gold-light); font-weight: 600; }
+  .door-secondary .equiv{ color: var(--muted); }
+  .door .door-sub{ color: var(--lavender); font-size: 16px; line-height: 1.55; margin-top: 14px; }
+  .doors-divider{
+    text-align: center; color: var(--muted); font-style: italic;
+    font-size: 17px; margin-top: 44px;
+  }
+  .includes-shared{
+    margin-top: 64px;
+    border-top: 1px solid rgba(225,181,56,0.22);
+    padding-top: 40px;
+    max-width: 760px;
+    margin-left: auto; margin-right: auto;
+  }
+  .includes-shared-title{
+    color: var(--gold);
+    font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase; font-weight: 700;
+    display: block; margin-bottom: 20px; text-align: center;
+  }
+  .includes-shared-list{
+    list-style: none; padding: 0; margin: 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 8px 48px;
+  }
+  .includes-shared-list li{
+    color: var(--lavender); font-size: 16px; line-height: 1.5;
+    padding: 10px 0 10px 20px; position: relative;
+  }
+  .includes-shared-list li::before{
+    content: "";
+    position: absolute; left: 0; top: 18px;
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--gold);
+  }
+  .includes-foot{
+    color: var(--muted); font-style: italic; text-align: center;
+    margin-top: 28px; font-size: 16px;
+  }
+
+  /* === Calculadora de retorno === */
+  .calc-wrap{
+    margin-top: 64px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 32px;
+    align-items: stretch;
+  }
+  .calc-panel{
+    background: var(--bg-card);
+    border: 1px solid var(--border-gold);
+    border-radius: 16px;
+    padding: 44px 40px;
+  }
+  .calc-panel-title{
+    color: var(--gold);
+    font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase; font-weight: 700;
+    display: block; margin-bottom: 28px;
+  }
+  .calc-field{ margin-bottom: 24px; }
+  .calc-field label{
+    display: block;
+    color: var(--lavender);
+    font-size: 14px; font-weight: 600;
+    margin-bottom: 10px;
+    letter-spacing: 0.01em;
+  }
+  .calc-field input[type="text"],
+  .calc-field input[type="number"]{
+    width: 100%;
+    background: var(--bg-dark);
+    border: 1px solid var(--border-gold);
+    border-radius: 10px;
+    color: var(--white);
+    font-family: inherit;
+    font-size: 17px; font-weight: 600;
+    padding: 14px 16px;
+    outline: none;
+    transition: border-color .25s ease;
+  }
+  .calc-field input:focus{ border-color: var(--gold); }
+  .calc-field input[type="range"]{
+    width: 100%;
+    accent-color: var(--gold);
+    margin-top: 4px;
+  }
+  .calc-hint{
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 8px;
+    display: block;
+  }
+  .calc-toggle{ display: flex; gap: 10px; }
+  .calc-toggle button{
+    flex: 1;
+    background: var(--bg-dark);
+    border: 1px solid var(--border-gold);
+    border-radius: 10px;
+    color: var(--lavender);
+    font-family: inherit;
+    font-size: 14px; font-weight: 600;
+    padding: 13px 10px;
+    cursor: pointer;
+    transition: all .25s ease;
+  }
+  .calc-toggle button.active{
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--bg-dark);
+    font-weight: 700;
+  }
+  .calc-result{
+    background: var(--bg-dark);
+    border: 1.5px solid var(--gold);
+    border-radius: 16px;
+    padding: 44px 40px;
+    box-shadow: 0 40px 80px -40px rgba(225,181,56,0.3);
+    display: flex; flex-direction: column;
+  }
+  .calc-roi-num{
+    color: var(--gold);
+    font-size: clamp(64px, 6vw, 104px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.035em;
+  }
+  .calc-roi-label{
+    color: var(--muted);
+    font-size: 14px; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 600;
+    margin-top: 12px;
+  }
+  .calc-return-line{
+    color: var(--gold-light);
+    font-size: 19px; font-weight: 600;
+    margin-top: 30px;
+    line-height: 1.5;
+  }
+  .calc-breakdown{
+    margin-top: 32px;
+    padding-top: 28px;
+    border-top: 1px solid rgba(225,181,56,0.22);
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .calc-bk-row{
+    display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+  }
+  .calc-bk-row .bk-label{ color: var(--lavender); font-size: 15px; }
+  .calc-bk-row .bk-val{ color: var(--white); font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .calc-note{
+    color: var(--muted);
+    font-size: 13px;
+    font-style: italic;
+    margin-top: auto;
+    padding-top: 28px;
+  }
+
+  /* === ROI === */
+  .confidential-chip{
+    position: absolute; top: 60px; right: var(--gutter);
+    border: 1px solid var(--gold);
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); font-weight: 600;
+  }
+  .roi-grid{
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px;
+    margin-top: 56px;
+  }
+  .roi-card{
+    background: var(--bg-card);
+    border: 1px solid var(--border-gold);
+    border-radius: 16px;
+    padding: 48px 38px;
+    transition: transform .35s ease, border-color .35s ease;
+  }
+  .roi-card:hover{ transform: translateY(-4px); border-color: var(--border-gold-strong); }
+  .roi-num{
+    color: var(--gold);
+    font-size: clamp(48px, 4.4vw, 72px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .roi-unit{
+    color: var(--muted);
+    font-size: 13px; letter-spacing: 0.22em; text-transform: uppercase;
+    margin-top: 10px;
+    font-weight: 600;
+  }
+  .roi-bar{
+    height: 2px; width: 40px; background: var(--gold);
+    margin: 28px 0;
+  }
+  .roi-label{
+    color: var(--white);
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  .anchor-phrase{
+    margin-top: 80px;
+    text-align: center;
+    color: var(--white);
+    font-style: italic;
+    font-size: clamp(24px, 1.9vw, 32px);
+    font-weight: 400;
+    line-height: 1.4;
+  }
+  .anchor-phrase em{ color: var(--gold); font-style: italic; }
+
+  /* === Anclaje tipo factura/cotización === */
+  .invoice{
+    background: var(--bg-card);
+    border: 1px solid var(--border-gold);
+    border-radius: 18px;
+    padding: 56px 56px 48px;
+    margin-top: 64px;
+    position: relative;
+    box-shadow: 0 40px 100px -40px rgba(0,0,0,0.4);
+  }
+  .invoice-header{
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 40px;
+    padding-bottom: 32px;
+    border-bottom: 1.5px solid var(--gold);
+    margin-bottom: 36px;
+  }
+  .invoice-meta{
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .invoice-label{
+    color: var(--gold);
+    font-size: 11px; letter-spacing: 0.32em; text-transform: uppercase; font-weight: 700;
+  }
+  .invoice-title{
+    color: var(--white);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    max-width: 56ch;
+  }
+  .invoice-id{
+    text-align: right;
+    color: var(--muted);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .invoice-id-label{
+    font-size: 11px; letter-spacing: 0.32em; text-transform: uppercase; font-weight: 600;
+  }
+  .invoice-id-num{
+    color: var(--lavender);
+    font-size: 16px;
+    letter-spacing: 0.12em;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .invoice-table{
+    display: flex; flex-direction: column;
+  }
+  .invoice-row{
+    display: grid;
+    grid-template-columns: 2.4fr 1fr 1.2fr;
+    gap: 32px;
+    padding: 22px 0;
+    border-bottom: 1px dashed rgba(155,131,162,0.18);
+    align-items: center;
+  }
+  .invoice-row-head{
+    padding: 10px 0 18px;
+    border-bottom: 1px solid rgba(225,181,56,0.32);
+  }
+  .invoice-row-head span{
+    color: var(--gold);
+    font-size: 11px; letter-spacing: 0.28em; text-transform: uppercase; font-weight: 700;
+  }
+  .invoice-row .col-desc{
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .invoice-row .item-title{
+    color: var(--white);
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+  .invoice-row .item-sub{
+    color: var(--muted);
+    font-size: 13px;
+    font-style: italic;
+    line-height: 1.4;
+  }
+  .invoice-row .col-freq{
+    color: var(--lavender);
+    font-size: 14px;
+    letter-spacing: 0.04em;
+  }
+  .invoice-row .col-price{
+    color: var(--gold);
+    font-size: 17px;
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.005em;
+  }
+
+  .invoice-totals{
+    margin-top: 8px;
+    padding-top: 28px;
+    border-top: 1.5px solid var(--gold);
+  }
+  .invoice-total-row{
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 40px;
+  }
+  .invoice-total-row .total-label{
+    color: var(--white);
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+  .invoice-total-row .total-val{
+    color: var(--gold);
+    font-size: clamp(24px, 2.2vw, 32px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .invoice-footnote{
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid rgba(155,131,162,0.15);
+    color: var(--muted);
+    font-size: 13.5px;
+    font-style: italic;
+    line-height: 1.55;
+    max-width: 80ch;
+  }
+
+  .anchor-bridge{
+    margin-top: 72px;
+    text-align: center;
+    color: var(--white);
+    font-style: italic;
+    font-size: clamp(22px, 1.7vw, 28px);
+    font-weight: 400;
+  }
+
+  /* === Scale Section (pregunta 1-10) === */
+  .scale-section{
+    background: var(--bg-dark);
+    position: relative;
+  }
+  .scale-wrap{
+    max-width: 1100px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .scale-question{
+    color: var(--white);
+    font-size: clamp(40px, 4.2vw, 68px);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.12;
+    margin-bottom: 96px;
+  }
+  .scale-question em.gold-italic{
+    font-style: italic;
+    font-weight: 700;
+  }
+
+  .scale-track{
+    position: relative;
+    padding: 0 20px;
+    margin-bottom: 48px;
+  }
+  .scale-line{
+    position: absolute;
+    top: 32px; left: 48px; right: 48px;
+    height: 1.5px;
+    background: linear-gradient(
+      to right,
+      rgba(155,131,162,0.35) 0%,
+      rgba(225,181,56,0.4) 50%,
+      var(--gold) 100%
+    );
+  }
+  .scale-steps{
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 8px;
+    position: relative;
+    z-index: 1;
+  }
+  .scale-step{
+    display: flex; align-items: center; justify-content: center;
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    margin: 0 auto;
+    font-weight: 700;
+    font-size: 22px;
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-muted);
+    color: var(--muted);
+    transition: transform .3s ease, border-color .3s ease, color .3s ease, box-shadow .3s ease;
+  }
+  .scale-step:hover{
+    transform: translateY(-4px);
+    border-color: var(--gold);
+    color: var(--gold);
+    box-shadow: 0 0 0 4px rgba(225,181,56,0.1), 0 10px 30px -10px rgba(225,181,56,0.3);
+  }
+  .scale-step[data-tier="low"]{ border-color: rgba(155,131,162,0.45); }
+  .scale-step[data-tier="mid"]{ border-color: rgba(225,181,56,0.35); color: var(--lavender); }
+  .scale-step[data-tier="high"]{
+    border-color: var(--gold);
+    color: var(--gold);
+    background: rgba(225,181,56,0.08);
+    box-shadow: 0 0 0 3px rgba(225,181,56,0.12);
+  }
+  .scale-step[data-tier="high"] .s-num{
+    text-shadow: 0 0 20px rgba(225,181,56,0.4);
+  }
+
+  .scale-labels{
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    margin-top: 36px;
+    padding: 0 20px;
+  }
+  .scale-labels span{
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .scale-label-left{
+    color: var(--muted);
+    text-align: left;
+  }
+  .scale-label-mid{
+    color: var(--lavender);
+    text-align: center;
+  }
+  .scale-label-right{
+    color: var(--gold);
+    text-align: right;
+  }
+
+  .scale-prompt{
+    margin-top: 72px;
+    text-align: center;
+    color: var(--lavender);
+    font-style: italic;
+    font-size: clamp(18px, 1.3vw, 22px);
+    max-width: none;
+  }
+
+  /* === Venus Offer Standalone === */
+  .venus-offer-wrap{
+    margin-top: 56px;
+    display: flex; justify-content: center;
+  }
+  .real-offer.standalone{
+    max-width: 620px;
+    width: 100%;
+    padding: 64px 56px 48px;
+    text-align: left;
+  }
+  .real-offer.standalone .price{
+    font-size: clamp(80px, 7.2vw, 120px);
+  }
+  .real-offer .includes{
+    margin-top: 40px;
+    padding-top: 32px;
+    border-top: 1px solid rgba(225,181,56,0.22);
+  }
+  .real-offer .includes-title{
+    color: var(--gold);
+    font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase; font-weight: 700;
+    margin-bottom: 18px;
+    display: block;
+  }
+  .real-offer .includes ul{
+    list-style: none; padding: 0; margin: 0;
+  }
+  .real-offer .includes li{
+    color: var(--lavender);
+    font-size: 16px;
+    line-height: 1.5;
+    padding: 10px 0 10px 20px;
+    position: relative;
+  }
+  .real-offer .includes li::before{
+    content: "";
+    position: absolute;
+    left: 0; top: 18px;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+  }
+
+  .real-offer{
+    background: var(--bg-dark);
+    border: 1.5px solid var(--gold);
+    border-radius: 16px;
+    padding: 56px 48px;
+    box-shadow: 0 40px 80px -40px rgba(225,181,56,0.3);
+    display: flex; flex-direction: column;
+  }
+  .real-offer .label{
+    color: var(--gold); font-size: 13px; letter-spacing: 0.32em; text-transform: uppercase; font-weight: 700;
+    margin-bottom: 28px;
+  }
+  .real-offer .price{
+    color: var(--gold);
+    font-size: clamp(64px, 6.4vw, 96px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.035em;
+  }
+  .real-offer .period{
+    color: var(--muted);
+    margin-top: 14px;
+    font-size: 15px;
+    letter-spacing: 0.22em; text-transform: uppercase; font-weight: 600;
+  }
+  .real-offer .sub{
+    color: var(--muted);
+    font-style: italic;
+    margin-top: 36px;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .commit{
+    margin-top: auto;
+    background: rgba(225,181,56,0.06);
+    border: 1px solid var(--border-gold);
+    border-radius: 12px;
+    padding: 22px 26px;
+    color: var(--lavender);
+    font-size: 15px;
+    margin-top: 40px;
+    line-height: 1.55;
+  }
+  .commit strong{ color: var(--gold); font-weight: 600; }
+
+  /* === Evolución / Timeline === */
+  .timeline{
+    margin-top: 80px;
+    position: relative;
+    padding-top: 30px;
+  }
+  .timeline-line{
+    position: absolute; top: 80px; left: 5%; right: 5%; height: 1.5px;
+    background: var(--gold);
+    opacity: .8;
+  }
+  .timeline-grid{
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 60px;
+    position: relative;
+    padding: 0 20px;
+  }
+  .tl-node{
+    text-align: center;
+    position: relative;
+    padding-top: 80px;
+  }
+  .tl-dot{
+    position: absolute; top: 38px; left: 50%; transform: translateX(-50%);
+    width: 22px; height: 22px;
+    background: var(--gold);
+    border-radius: 50%;
+    box-shadow: 0 0 0 6px rgba(225,181,56,0.18), 0 0 30px rgba(225,181,56,0.5);
+  }
+  .tl-step{
+    color: var(--gold); font-weight: 700;
+    font-size: 13px; letter-spacing: 0.28em; text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .tl-title{
+    color: var(--white); font-weight: 600; font-size: 22px; margin-bottom: 10px;
+  }
+  .tl-desc{
+    color: var(--lavender); font-size: 16px; line-height: 1.5; max-width: 32ch; margin: 0 auto;
+  }
+
+  /* === Cierre === */
+  .closing-stats{
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 0;
+    border-top: 1px solid var(--border-gold);
+    border-bottom: 1px solid var(--border-gold);
+    margin: 80px 0;
+  }
+  .cs-item{
+    padding: 56px 40px;
+    text-align: center;
+    border-right: 1px solid var(--border-gold);
+  }
+  .cs-item:last-child{ border-right: 0; }
+  .cs-num{
+    color: var(--gold);
+    font-size: clamp(48px, 5vw, 80px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin-bottom: 16px;
+  }
+  .cs-lab{
+    color: var(--lavender);
+    font-size: 15px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .cierre-actions{
+    display: flex; gap: 20px; align-items:center; margin-top: 24px;
+  }
+  .cierre-meta{
+    margin-top: 64px;
+    color: var(--muted);
+    font-size: 14px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .cierre{
+    position: relative;
+    overflow: hidden;
+  }
+  .cierre .wm-v{
+    right: -4vw; top: 50%; transform: translateY(-50%);
+    font-size: clamp(380px, 46vw, 720px);
+  }
+  .cierre .container{ z-index: 1; }
+
+  .cierre h2{
+    font-size: clamp(56px, 5.6vw, 96px);
+    max-width: 16ch;
+  }
+  .cierre .subhead{
+    color: var(--gold);
+    font-style: italic;
+    font-size: clamp(24px, 1.9vw, 32px);
+    margin-top: 18px;
+    margin-bottom: 0;
+  }
+
+  /* footer */
+  footer{
+    border-top: 1px solid var(--border-gold);
+    padding: 56px 0 64px;
+    background: var(--bg-dark);
+  }
+  .foot-inner{
+    display: flex; justify-content: space-between; align-items: center; gap: 40px;
+  }
+  .foot-copy{ color: var(--muted); font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; }
+  .conf-chip{
+    border: 1px solid var(--gold);
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); font-weight: 600;
+  }
+
+  /* slight floral separator */
+  .sep-dot{
+    text-align: center; color: var(--gold); margin: 0 0 24px; letter-spacing: 0.5em; font-size: 10px;
+  }
+
+  /* Section subtle border between sections */
+  section + section{
+    border-top: 1px solid rgba(225,181,56,0.07);
+  }
+
+  /* Backgrounds variants */
+  .bg-darker{ background: var(--bg-dark); }
+</style>
+</head>
+<body>
+
+<!-- ===== 1. HERO ===== -->
+<section class="hero" id="top">
+  <span class="wm-v">V</span>
+  <div class="container hero-inner">
+    <div class="fade-up">
+      <span class="eyebrow chip">Presentación privada · Clínica dental</span>
+    </div>
+    <h1 class="fade-up">Motor de <span class="gold">Agenda</span></h1>
+    <p class="lead fade-up">El sistema de captación exclusivo para clínicas dentales high-ticket.</p>
+    <div class="hero-meta fade-up">
+      <span class="line"></span>
+      <span>Preparado por Nicolás Chávez · Venus Performance · 2026</span>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 2. PROBLEMA ===== -->
+<section id="problema">
+  <div class="container">
+    <div class="grid-60-40">
+      <div class="fade-up">
+        <span class="eyebrow">El problema</span>
+        <h2>Los buenos dentistas tienen el sillón vacío.</h2>
+        <p class="lead">Mientras tu vecino con menos preparación llena agenda con marketing, tú sigues dependiendo del boca a boca.</p>
+      </div>
+      <div class="pain-stack stagger">
+        <div class="ghost-card pain-card">
+          <span class="pain-num">01</span>
+          <span class="pain-text">Pacientes que prometen volver y nunca lo hacen.</span>
+        </div>
+        <div class="ghost-card pain-card">
+          <span class="pain-num">02</span>
+          <span class="pain-text">Mensajes de Instagram que tu recepcionista responde tres días después.</span>
+        </div>
+        <div class="ghost-card pain-card">
+          <span class="pain-num">03</span>
+          <span class="pain-text">Plata invertida en publicidad sin saber qué retornó.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 3. PROMESA ===== -->
+<!-- Sección Promesa removida -->
+
+<!-- ===== 4. FUNNEL ===== -->
+<section id="funnel" class="bg-darker">
+  <div class="container">
+    <div class="fade-up">
+      <span class="eyebrow">Cómo entran los pacientes</span>
+      <h2>El camino del paciente, paso a paso.</h2>
+    </div>
+    <div class="funnel-timeline fade-up">
+      <div class="funnel-tl-row">
+        <div class="funnel-tl-line"></div>
+        <div class="funnel-tl-grid funnel-tl-grid-4">
+          <div class="funnel-tl-node">
+            <div class="funnel-tl-dot"></div>
+            <div class="funnel-tl-step">01</div>
+            <div class="funnel-tl-icon">
+              <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="3.5"/><circle cx="17.5" cy="6.5" r="0.9" fill="currentColor"/></svg>
+            </div>
+            <div class="funnel-tl-title">Ve tu anuncio y hace clic</div>
+            <div class="funnel-tl-desc">Instagram o Facebook. Grabado por ti con guiones que te damos.</div>
+          </div>
+          <div class="funnel-tl-node">
+            <div class="funnel-tl-dot"></div>
+            <div class="funnel-tl-step">02</div>
+            <div class="funnel-tl-icon">
+              <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 8 L20 8"/><circle cx="7" cy="5.5" r="0.6" fill="currentColor"/><circle cx="9.5" cy="5.5" r="0.6" fill="currentColor"/><path d="M8 12 L16 12"/><path d="M8 15 L14 15"/><rect x="8" y="17.5" width="8" height="2.5" rx="0.8" fill="currentColor" stroke="none"/></svg>
+            </div>
+            <div class="funnel-tl-title">Entra a la landing</div>
+            <div class="funnel-tl-desc">Página diseñada para conversión, con el mensaje que resuena con su caso.</div>
+          </div>
+          <div class="funnel-tl-node">
+            <div class="funnel-tl-dot"></div>
+            <div class="funnel-tl-step">03</div>
+            <div class="funnel-tl-icon">
+              <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M6.5 9 L17.5 9"/><path d="M6.5 12.5 L13 12.5"/><path d="M6.5 16 L14.5 16"/><path d="M15.5 15 L18 17.5 L21.5 14" stroke-width="1.8"/></svg>
+            </div>
+            <div class="funnel-tl-title">Deja sus datos</div>
+            <div class="funnel-tl-desc">Nombre, teléfono y tratamiento de interés. Filtra capacidad de pago.</div>
+          </div>
+          <div class="funnel-tl-node">
+            <div class="funnel-tl-dot"></div>
+            <div class="funnel-tl-step">04</div>
+            <div class="funnel-tl-icon">
+              <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6"><rect x="6" y="7" width="12" height="11" rx="2"/><line x1="12" y1="3" x2="12" y2="7"/><circle cx="12" cy="3" r="1" fill="currentColor"/><circle cx="9.5" cy="12" r="0.9" fill="currentColor"/><circle cx="14.5" cy="12" r="0.9" fill="currentColor"/><path d="M9.5 15.5 L14.5 15.5"/><line x1="4.5" y1="11" x2="6" y2="11"/><line x1="18" y1="11" x2="19.5" y2="11"/></svg>
+            </div>
+            <div class="funnel-tl-title">El Agendador coordina la cita</div>
+            <div class="funnel-tl-desc">Asistente virtual le escribe por WhatsApp, resuelve dudas y agenda.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="funnel-tl-row funnel-tl-row-2">
+        <div class="funnel-tl-line funnel-tl-line-short"></div>
+        <div class="funnel-tl-grid funnel-tl-grid-3">
+          <div class="funnel-tl-node">
+            <div class="funnel-tl-dot"></div>
+            <div class="funnel-tl-step">05</div>
+            <div class="funnel-tl-icon">
+              <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><path d="M12 7.5 L12 12 L15 14"/></svg>
+            </div>
+            <div class="funnel-tl-title">3 días antes: el Coordinador</div>
+            <div class="funnel-tl-desc">Le escribe para confirmar asistencia y reagendar si hace falta. Sin no-shows.</div>
+          </div>
+          <div class="funnel-tl-node">
+            <div class="funnel-tl-dot"></div>
+            <div class="funnel-tl-step">06</div>
+            <div class="funnel-tl-icon">
+              <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9 L20.5 9"/><path d="M8 3 L8 7"/><path d="M16 3 L16 7"/><circle cx="12" cy="14" r="1.5" fill="currentColor"/></svg>
+            </div>
+            <div class="funnel-tl-title">Aparece en tu agenda</div>
+            <div class="funnel-tl-desc">Cita confirmada, sincronizada con Dentalink en tiempo real.</div>
+          </div>
+          <div class="funnel-tl-node">
+            <div class="funnel-tl-dot"></div>
+            <div class="funnel-tl-step">07</div>
+            <div class="funnel-tl-icon">
+              <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6"><circle cx="12" cy="8" r="3.5"/><path d="M5 20 c0 -4 3 -7 7 -7 s7 3 7 7"/></svg>
+            </div>
+            <div class="funnel-tl-title">Se sienta en tu sillón</div>
+            <div class="funnel-tl-desc">Calificado y listo para tratamiento.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="funnel-caption fade-up">Tú no operas nada. Tú solo recibes al paciente que llega.</p>
+  </div>
+</section>
+
+<!-- ===== 5. BOT COORDINADOR ===== -->
+<section>
+  <div class="container">
+    <div class="grid-60-40">
+      <div class="fade-up">
+        <span class="eyebrow">Antes de la cita</span>
+        <h2>Que agenden no es el problema. <em class="gold-italic">El problema es que lleguen.</em></h2>
+        <p class="lead">Por eso tenemos un segundo asistente, dedicado a una sola cosa: que el paciente se siente en tu sillón.</p>
+      </div>
+      <div class="robots-duo fade-up">
+        <div class="robot-card">
+          <div class="robot-svg">
+            <svg viewBox="0 0 120 140" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <!-- antena -->
+              <line x1="60" y1="12" x2="60" y2="22"/>
+              <circle cx="60" cy="10" r="3" fill="currentColor"/>
+              <!-- cabeza -->
+              <rect x="34" y="22" width="52" height="44" rx="10"/>
+              <!-- ojos -->
+              <circle cx="48" cy="42" r="3.5" fill="currentColor"/>
+              <circle cx="72" cy="42" r="3.5" fill="currentColor"/>
+              <!-- boca -->
+              <line x1="48" y1="56" x2="72" y2="56"/>
+              <!-- cuello -->
+              <line x1="60" y1="66" x2="60" y2="72"/>
+              <!-- cuerpo -->
+              <rect x="28" y="72" width="64" height="48" rx="8"/>
+              <!-- detalle pecho -->
+              <circle cx="60" cy="90" r="4"/>
+              <line x1="44" y1="102" x2="76" y2="102"/>
+              <!-- brazos -->
+              <line x1="28" y1="84" x2="16" y2="94"/>
+              <line x1="92" y1="84" x2="104" y2="94"/>
+              <circle cx="16" cy="94" r="4"/>
+              <circle cx="104" cy="94" r="4"/>
+            </svg>
+          </div>
+          <div class="robot-sign">
+            <span class="robot-sign-label">Asistente virtual</span>
+            <span class="robot-sign-title">Agendador</span>
+            <span class="robot-sign-desc">Agenda al paciente<br/>que viene del anuncio.</span>
+          </div>
+        </div>
+        <div class="robots-plus">+</div>
+        <div class="robot-card">
+          <div class="robot-svg">
+            <svg viewBox="0 0 120 140" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <!-- antena doble -->
+              <line x1="48" y1="12" x2="52" y2="22"/>
+              <line x1="72" y1="12" x2="68" y2="22"/>
+              <circle cx="48" cy="10" r="2.5" fill="currentColor"/>
+              <circle cx="72" cy="10" r="2.5" fill="currentColor"/>
+              <!-- cabeza -->
+              <rect x="34" y="22" width="52" height="44" rx="10"/>
+              <!-- ojos cuadrados -->
+              <rect x="44" y="38" width="8" height="8" rx="1.5" fill="currentColor"/>
+              <rect x="68" y="38" width="8" height="8" rx="1.5" fill="currentColor"/>
+              <!-- sonrisa -->
+              <path d="M46 56 Q60 62 74 56"/>
+              <!-- cuello -->
+              <line x1="60" y1="66" x2="60" y2="72"/>
+              <!-- cuerpo -->
+              <rect x="28" y="72" width="64" height="48" rx="8"/>
+              <!-- detalle reloj (coordinador) -->
+              <circle cx="60" cy="94" r="9"/>
+              <line x1="60" y1="89" x2="60" y2="94"/>
+              <line x1="60" y1="94" x2="64" y2="97"/>
+              <!-- brazos -->
+              <line x1="28" y1="84" x2="16" y2="94"/>
+              <line x1="92" y1="84" x2="104" y2="94"/>
+              <circle cx="16" cy="94" r="4"/>
+              <circle cx="104" cy="94" r="4"/>
+            </svg>
+          </div>
+          <div class="robot-sign">
+            <span class="robot-sign-label">Asistente virtual</span>
+            <span class="robot-sign-title">Coordinador de agenda</span>
+            <span class="robot-sign-desc">Confirma, recuerda<br/>y reagenda si hace falta.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="callout fade-up">
+      <strong>Resultado:</strong> asistencia arriba, no-shows abajo. Sin que tu recepcionista mueva un dedo.
+    </div>
+  </div>
+</section>
+
+<!-- ===== 6. AGENDA / DENTALINK ===== -->
+<section class="bg-darker">
+  <div class="container">
+    <div class="grid-50-50">
+      <div class="fade-up">
+        <span class="eyebrow">Tu agenda</span>
+        <h2>Las citas aparecen donde tú ya trabajas.</h2>
+        <p class="lead">Nos conectamos directo a <strong class="gold">Dentalink</strong>. Cada cita confirmada se ve en tu agenda real, en tiempo real. Cero doble booking.</p>
+        <p class="caption-muted">Tu equipo sigue trabajando como siempre. Solo que ahora con la agenda llena.</p>
+      </div>
+      <div class="calendar-bridge fade-up">
+        <div class="cal gold">
+          <div class="cal-icon">
+            <div class="cal-grid">
+              <span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+          <div class="cal-label">VENUS</div>
+        </div>
+        <div class="bridge-arrows">
+          <svg viewBox="0 0 100 22" stroke="currentColor" fill="none" stroke-width="1.6">
+            <path d="M5 11 L88 11"/>
+            <path d="M88 11 L78 5"/>
+            <path d="M88 11 L78 17"/>
+          </svg>
+          <svg viewBox="0 0 100 22" stroke="currentColor" fill="none" stroke-width="1.6">
+            <path d="M95 11 L12 11"/>
+            <path d="M12 11 L22 5"/>
+            <path d="M12 11 L22 17"/>
+          </svg>
+        </div>
+        <div class="cal lav">
+          <div class="cal-icon">
+            <div class="cal-grid">
+              <span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+          <div class="cal-label">DENTALINK</div>
+        </div>
+      </div>
+    </div>
+    <div class="agenda-cta fade-up">
+      <p class="q">¿No tienes agenda digital?</p>
+      <p class="a">Te la entregamos lista. Sin costo extra. Sin fricción.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 7. TÚ vs VENUS ===== -->
+<section id="como-funciona">
+  <div class="container">
+    <div class="fade-up">
+      <span class="eyebrow">División de trabajo</span>
+      <h2>Lo que tú haces vs. lo que hace Venus.</h2>
+    </div>
+    <div class="tu-venus-grid">
+      <div class="col-block tu fade-up">
+        <div class="tag">Tú</div>
+        <ul>
+          <li>Grabar 4 a 6 videos al mes (con guiones que te damos).</li>
+          <li>Atender al paciente que llega calificado.</li>
+        </ul>
+      </div>
+      <div class="col-block venus fade-up">
+        <div class="tag">Venus</div>
+        <ul>
+          <li>Anuncios y segmentación.</li>
+          <li>Asistente virtual de WhatsApp.</li>
+          <li>Confirmación de citas día anterior.</li>
+          <li>Sincronización con tu agenda.</li>
+          <li>Reportes mensuales.</li>
+          <li>Optimización continua.</li>
+          <li>Soporte permanente.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="closing-line fade-up">Tú haces lo que mejor haces: odontología.</p>
+  </div>
+</section>
+
+<!-- ===== 10. ROI ===== -->
+<!-- Sección ROI removida -->
+
+<!-- ===== 10b. PREGUNTA DE ESCALA (commitment device) ===== -->
+<section class="scale-section">
+  <span class="confidential-chip">Material confidencial — uso en reunión privada</span>
+  <div class="container">
+    <div class="fade-up scale-wrap">
+      <div class="scale-question">
+        De <span class="gold">1</span> a <span class="gold">10</span>,<br/>
+        ¿qué tanto sentido te hace este sistema<br/>
+        <em class="gold-italic">para tu clínica?</em>
+      </div>
+
+      <div class="scale-track">
+        <div class="scale-line"></div>
+        <div class="scale-steps">
+          <div class="scale-step" data-tier="low"><span class="s-num">1</span></div>
+          <div class="scale-step" data-tier="low"><span class="s-num">2</span></div>
+          <div class="scale-step" data-tier="low"><span class="s-num">3</span></div>
+          <div class="scale-step" data-tier="mid"><span class="s-num">4</span></div>
+          <div class="scale-step" data-tier="mid"><span class="s-num">5</span></div>
+          <div class="scale-step" data-tier="mid"><span class="s-num">6</span></div>
+          <div class="scale-step" data-tier="mid"><span class="s-num">7</span></div>
+          <div class="scale-step" data-tier="high"><span class="s-num">8</span></div>
+          <div class="scale-step" data-tier="high"><span class="s-num">9</span></div>
+          <div class="scale-step" data-tier="high"><span class="s-num">10</span></div>
+        </div>
+        <div class="scale-labels">
+          <span class="scale-label-left">No es para mí</span>
+          <span class="scale-label-mid">Tengo dudas</span>
+          <span class="scale-label-right">Tiene todo el sentido</span>
+        </div>
+      </div>
+
+      <p class="scale-prompt">Tómate un momento. Responde con honestidad.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 11. ANCLAJE DE VALOR (precios de mercado) ===== -->
+<section id="inversion" class="bg-darker">
+  <span class="confidential-chip">Material confidencial — uso en reunión privada</span>
+  <div class="container">
+    <div class="fade-up">
+      <span class="eyebrow">Cotización de mercado</span>
+      <h2>Lo que costaría armar este sistema por partes.</h2>
+      <p class="lead">Si hoy contrataras cada pieza por separado en el mercado, estos son los precios aproximados para una clínica dental.</p>
+    </div>
+
+    <div class="invoice fade-up">
+      <div class="invoice-header">
+        <div class="invoice-meta">
+          <span class="invoice-label">Cotización referencial</span>
+          <span class="invoice-title">Sistema de captación dental — componentes por separado</span>
+        </div>
+        <div class="invoice-id">
+          <span class="invoice-id-label">N°</span>
+          <span class="invoice-id-num">MKT-2026</span>
+        </div>
+      </div>
+
+      <div class="invoice-table">
+        <div class="invoice-row invoice-row-head">
+          <span class="col-desc">Componente</span>
+          <span class="col-freq">Frecuencia</span>
+          <span class="col-price">Precio referencial</span>
+        </div>
+
+        <div class="invoice-row">
+          <div class="col-desc">
+            <span class="item-title">Gestión de Meta Ads especializada</span>
+            <span class="item-sub">Freelancer o agencia generalista</span>
+          </div>
+          <div class="col-freq">Mensual</div>
+          <div class="col-price">$400.000 – $600.000 CLP</div>
+        </div>
+
+        <div class="invoice-row">
+          <div class="col-desc">
+            <span class="item-title">Asistente virtual con IA (WhatsApp)</span>
+            <span class="item-sub">Licencia + mantenimiento</span>
+          </div>
+          <div class="col-freq">Mensual</div>
+          <div class="col-price">$200.000 CLP</div>
+        </div>
+
+        <div class="invoice-row">
+          <div class="col-desc">
+            <span class="item-title">Landing page dedicada</span>
+            <span class="item-sub">Desarrollo + Meta Pixel</span>
+          </div>
+          <div class="col-freq">Única vez</div>
+          <div class="col-price">$300.000 CLP</div>
+        </div>
+
+        <div class="invoice-row">
+          <div class="col-desc">
+            <span class="item-title">Consultor de conversión</span>
+            <span class="item-sub">Training recepción, 1 sesión/mes</span>
+          </div>
+          <div class="col-freq">Mensual</div>
+          <div class="col-price">$200.000 CLP</div>
+        </div>
+      </div>
+
+      <div class="invoice-totals">
+        <div class="invoice-total-row">
+          <span class="total-label">Total primer mes</span>
+          <span class="total-val">$1.100.000 – $1.300.000 CLP</span>
+        </div>
+      </div>
+
+      <div class="invoice-footnote">
+        Precios de referencia en el mercado chileno. Montar todo por separado implica coordinar múltiples proveedores, tiempos de implementación más largos y sin certeza de que las piezas funcionen integradas entre sí.
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ===== 11b. INVERSIÓN VENUS ===== -->
+<section>
+  <span class="confidential-chip">Material confidencial — uso en reunión privada</span>
+  <div class="container">
+    <div class="fade-up">
+      <span class="eyebrow">Tu inversión Venus</span>
+      <h2>Un solo sistema. Dos formas de pagarlo.</h2>
+      <p class="lead">El Motor de Agenda se instala en un ciclo de 90 días: pixel entrenado, creativos iterados, bots afinados. La única decisión es cómo pagarlo.</p>
+    </div>
+
+    <div class="pay-doors stagger">
+      <div class="door door-primary">
+        <span class="door-tag">El precio del sistema</span>
+        <div class="label">Trimestre anticipado</div>
+        <div class="price">$1.990.000</div>
+        <div class="period">CLP · un pago · 90 días</div>
+        <div class="equiv">Queda a $663.000 al mes.</div>
+        <div class="door-sub">El ciclo completo de instalación, asegurado de principio a fin.</div>
+      </div>
+      <div class="door door-secondary">
+        <span class="door-tag">Plan de pago</span>
+        <div class="label">Mensual</div>
+        <div class="price">$750.000</div>
+        <div class="period">CLP / mes</div>
+        <div class="equiv">El trimestre pagado mes a mes: $2.250.000.</div>
+        <div class="door-sub">Sin contrato. Sin permanencia. Partes y decides cada mes.</div>
+      </div>
+    </div>
+
+    <p class="doors-divider fade-up">La diferencia es el costo de dividirlo.</p>
+
+    <div class="includes-shared fade-up">
+      <span class="includes-shared-title">Ambas modalidades incluyen todo</span>
+      <ul class="includes-shared-list">
+        <li>Motor de Agenda, sistema completo</li>
+        <li>Guiones Venus (4 a 6 al mes)</li>
+        <li>Protocolo de Conversión, training de recepción</li>
+        <li>Dashboard Venus + reporte mensual</li>
+      </ul>
+      <p class="includes-foot">Sin setup. Sin letra chica.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 11c. CALCULADORA DE RETORNO ===== -->
+<section class="bg-darker" id="calculadora">
+  <span class="confidential-chip">Material confidencial — uso en reunión privada</span>
+  <div class="container">
+    <div class="fade-up">
+      <span class="eyebrow">Proyección en vivo</span>
+      <h2>Hagamos los números de tu clínica.</h2>
+      <p class="lead">Con tus datos reales, en este momento. Nada de promedios de otra clínica.</p>
+    </div>
+
+    <div class="calc-wrap fade-up">
+      <div class="calc-panel">
+        <span class="calc-panel-title">Tus datos</span>
+
+        <div class="calc-field">
+          <label for="c-trat">Tratamiento estrella</label>
+          <input type="text" id="c-trat" value="Implantes" />
+        </div>
+
+        <div class="calc-field">
+          <label for="c-ticket">Ticket promedio por paciente (CLP)</label>
+          <input type="number" id="c-ticket" value="1500000" min="0" step="50000" />
+          <span class="calc-hint">Lo que factura tu clínica por un paciente nuevo de este tratamiento.</span>
+        </div>
+
+        <div class="calc-field">
+          <label for="c-cpa">Costo por paciente agendado (CLP)</label>
+          <input type="number" id="c-cpa" value="15000" min="1000" step="1000" />
+          <span class="calc-hint">Lo que cuesta en pauta que un paciente calificado agende su evaluación.</span>
+        </div>
+
+        <div class="calc-field">
+          <label for="c-show">Capacidad de presencia: <span class="gold" id="c-show-val">50%</span></label>
+          <input type="range" id="c-show" min="0" max="100" step="10" value="50" />
+          <span class="calc-hint" id="c-show-hint">De cada 10 pacientes agendados, llegan a la evaluación 5.</span>
+        </div>
+
+        <div class="calc-field">
+          <label for="c-cierre">Capacidad de cierre: <span class="gold" id="c-cierre-val">60%</span></label>
+          <input type="range" id="c-cierre" min="0" max="100" step="10" value="60" />
+          <span class="calc-hint" id="c-cierre-hint">De cada 10 pacientes que llegan, cierran 6.</span>
+        </div>
+
+        <div class="calc-field">
+          <label>Inversión Venus</label>
+          <div class="calc-toggle" id="c-fee">
+            <button type="button" data-fee="663000" class="active">Trimestre · $663.000/mes</button>
+            <button type="button" data-fee="750000">Mensual · $750.000</button>
+          </div>
+        </div>
+
+        <div class="calc-field" style="margin-bottom:0;">
+          <label for="c-pauta">Inversión en Meta (CLP / mes)</label>
+          <input type="number" id="c-pauta" value="300000" min="0" step="50000" />
+        </div>
+      </div>
+
+      <div class="calc-result">
+        <div>
+          <div class="calc-roi-num" id="c-roi">x0,0</div>
+          <div class="calc-roi-label">Retorno por peso invertido</div>
+        </div>
+        <p class="calc-return-line" id="c-linea"></p>
+        <div class="calc-breakdown">
+          <div class="calc-bk-row"><span class="bk-label">Pacientes agendados / mes</span><span class="bk-val" id="c-agendas">0</span></div>
+          <div class="calc-bk-row"><span class="bk-label">Pacientes que llegan / mes</span><span class="bk-val" id="c-llegan">0</span></div>
+          <div class="calc-bk-row"><span class="bk-label">Pacientes cerrados / mes</span><span class="bk-val" id="c-cierres">0</span></div>
+          <div class="calc-bk-row"><span class="bk-label" id="c-ing-label">Ingresos nuevos / mes</span><span class="bk-val" id="c-ingresos">$0</span></div>
+          <div class="calc-bk-row"><span class="bk-label">Inversión total / mes</span><span class="bk-val" id="c-inv">$0</span></div>
+        </div>
+        <p class="calc-note">Proyección referencial construida con los datos ingresados en la reunión. No constituye una promesa de resultados.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 12. EVOLUCIÓN ===== -->
+<section class="bg-darker">
+  <span class="confidential-chip">Material confidencial — uso en reunión privada</span>
+  <div class="container">
+    <div class="fade-up">
+      <span class="eyebrow">Evolución</span>
+      <h2>Cuando un funnel se queda chico.</h2>
+      <p class="lead">Una vez que tu Motor de Agenda está corriendo, puedes activar funnels adicionales por tratamiento.</p>
+    </div>
+    <div class="timeline fade-up">
+      <div class="timeline-line"></div>
+      <div class="timeline-grid">
+        <div class="tl-node">
+          <div class="tl-dot"></div>
+          <div class="tl-step">Mes 1-2 → Motor corriendo</div>
+          <div class="tl-title">En tu primer tratamiento</div>
+          <div class="tl-desc">Por ejemplo: implantes.</div>
+        </div>
+        <div class="tl-node">
+          <div class="tl-dot"></div>
+          <div class="tl-step">Mes 3 → Segundo funnel</div>
+          <div class="tl-title">Activas un nuevo tratamiento</div>
+          <div class="tl-desc">$300.000 CLP/mes adicionales.</div>
+        </div>
+        <div class="tl-node">
+          <div class="tl-dot"></div>
+          <div class="tl-step">Mes 4+ → Sistema escalado</div>
+          <div class="tl-title">Cada tratamiento high-ticket</div>
+          <div class="tl-desc">Con su propio funnel dedicado.</div>
+        </div>
+      </div>
+    </div>
+    <p class="closing-line fade-up" style="margin-top:96px;">El sistema crece contigo. No al revés.</p>
+  </div>
+</section>
+
+<!-- ===== 13. CIERRE ===== -->
+<section id="contacto" class="cierre statement">
+  <span class="wm-v">V</span>
+  <div class="container">
+    <div class="fade-up">
+      <span class="eyebrow">Próximo paso</span>
+      <h2>¿Activamos tu Motor de Agenda?</h2>
+      <p class="subhead">Si decides hoy, partimos el lunes.</p>
+    </div>
+    <div class="cierre-meta fade-up">
+      Nicolás Chávez · Venus Performance · nicolas@venus-performance.com
+    </div>
+  </div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer>
+  <div class="container foot-inner">
+    <a href="#top" class="wordmark"><span class="v">VENUS</span> <span class="p">PERFORMANCE</span></a>
+    <span class="conf-chip">Material confidencial — uso en reunión privada</span>
+    <span class="foot-copy">© 2026 Venus Performance</span>
+  </div>
+</footer>
+
+<script>
+  // fade-up observer
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('is-in');
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.16, rootMargin: '0px 0px -8% 0px' });
+
+  document.querySelectorAll('.fade-up, .stagger').forEach(el => io.observe(el));
+
+  // Calculadora de retorno
+  const clp = n => '$' + Math.max(0, Math.round(n)).toLocaleString('es-CL');
+  const $id = id => document.getElementById(id);
+  let feeVenus = 663000;
+
+  function calc(){
+    const trat    = $id('c-trat').value.trim() || 'tu tratamiento';
+    const ticket  = Number($id('c-ticket').value) || 0;
+    const cpa     = Math.max(1, Number($id('c-cpa').value) || 1);
+    const show    = Number($id('c-show').value);
+    const cierre  = Number($id('c-cierre').value);
+    const pauta   = Number($id('c-pauta').value) || 0;
+
+    const agendas  = Math.floor(pauta / cpa);
+    const llegan   = Math.round(agendas * show / 100);
+    const cierres  = Math.round(llegan * cierre / 100);
+    const ingresos = cierres * ticket;
+    const inv      = feeVenus + pauta;
+    const roi      = inv > 0 ? ingresos / inv : 0;
+
+    $id('c-show-val').textContent    = show + '%';
+    $id('c-show-hint').textContent   = 'De cada 10 pacientes agendados, llegan a la evaluación ' + (show / 10).toLocaleString('es-CL') + '.';
+    $id('c-cierre-val').textContent  = cierre + '%';
+    $id('c-cierre-hint').textContent = 'De cada 10 pacientes que llegan, cierran ' + (cierre / 10).toLocaleString('es-CL') + '.';
+    $id('c-agendas').textContent  = agendas;
+    $id('c-llegan').textContent   = llegan;
+    $id('c-cierres').textContent  = cierres;
+    $id('c-ing-label').textContent = 'Ingresos nuevos (' + trat.toLowerCase() + ') / mes';
+    $id('c-ingresos').textContent = clp(ingresos);
+    $id('c-inv').textContent      = clp(inv);
+    $id('c-roi').textContent      = 'x' + roi.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+    const retorno = ingresos - inv;
+    $id('c-linea').textContent = retorno >= 0
+      ? 'Retorno estimado: ' + clp(retorno) + ' de utilidad nueva al mes.'
+      : 'Con estos datos el sistema aún no se paga: faltan ' + clp(Math.abs(retorno)) + ' al mes.';
+  }
+
+  ['c-trat','c-ticket','c-cpa','c-show','c-cierre','c-pauta'].forEach(id => {
+    $id(id).addEventListener('input', calc);
+  });
+  document.querySelectorAll('#c-fee button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#c-fee button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      feeVenus = Number(btn.dataset.fee);
+      calc();
+    });
+  });
+  calc();
+</script>
+</body>
+</html>
